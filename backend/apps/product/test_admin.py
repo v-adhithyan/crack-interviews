@@ -19,6 +19,9 @@ class AdminModelVisibilityTests(TestCase):
 
     def test_admin_lists_match_model_visibility(self):
         hidden_models = {
+            "core.InterviewRoom",
+            "core.InterviewRoomShare",
+            "core.ScratchpadDraft",
             "product.AIIntegration",
             "product.AnalysisFollowup",
             "product.MockInterviewSession",
