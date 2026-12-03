@@ -121,3 +121,9 @@ Release type: **patch**.
 Release type: **patch**.
 
 - Revert "use java 11 in prod" — v-adhithyan (aavispeaks@gmail.com), `a8a0b46`
+
+## 1.0.15 - 2026-12-03
+
+Release type: **patch**.
+
+- Fix Django admin visibility test expectations (#56) — github-actions[bot] (41898282+github-actions[bot]@users.noreply.github.com), `05c515c`
