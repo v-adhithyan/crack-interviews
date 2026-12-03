@@ -96,6 +96,10 @@ jobs:
       - name: Install Codex Linux runtime
         run: npm install --global --include=optional @openai/codex@latest
 
+      - name: Install RTK
+        continue-on-error: true
+        run: bash .github/scripts/install-rtk.sh
+
       - name: Configure workflow-capable git push
         run: |
           set -euo pipefail
@@ -111,6 +115,10 @@ jobs:
           permission-profile: ':danger-full-access'
           prompt: |
             Address the review feedback on pull request #${{ env.PR_NUMBER }}.
+
+            When RTK is available, prefix supported shell commands with rtk
+            (for example, rtk git status, rtk rg, and rtk npm test). Use
+            the original command when you need full output or RTK is unavailable.
 
             1. Read AGENTS.md and .github/AI_SDLC.md.
             2. Read the complete pull request conversation and review comments using GitHub.

@@ -159,6 +159,11 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         run: npm install --global --include=optional @openai/codex@latest
 
+      - name: Install RTK
+        if: steps.gate.outputs.ready == 'true'
+        continue-on-error: true
+        run: bash .github/scripts/install-rtk.sh
+
       - name: Configure workflow-capable git push
         if: steps.gate.outputs.ready == 'true'
         run: |
@@ -176,6 +181,10 @@ jobs:
           permission-profile: ":danger-full-access"
           prompt: |
             Implement GitHub issue #${{ inputs.issue_number || github.event.issue.number }}.
+
+            When RTK is available, prefix supported shell commands with rtk
+            (for example, rtk git status, rtk rg, and rtk npm test). Use
+            the original command when you need full output or RTK is unavailable.
 
             Approved mockup PNG, when applicable: ${{ steps.gate.outputs.mockup }}
             Download and view the approved mockup and follow its design in the implementation.
@@ -218,6 +227,10 @@ jobs:
           <!-- ai-pr-ready -->
           EOF
             )
+            savings="$(bash .github/scripts/rtk-savings.sh || true)"
+            if [[ -n "$savings" ]]; then
+              body+=$'\n\n'"$savings"
+            fi
             gh issue comment "$ISSUE_NUMBER" --body "$body"
           else
             gh issue comment "$ISSUE_NUMBER" --body $'## AI implementation finished\n\nCodex completed without finding a pull request. Check the workflow logs before retrying.\n\n<!-- ai-pr-missing -->'
