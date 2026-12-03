@@ -103,3 +103,27 @@ Release type: **patch**.
 Release type: **patch**.
 
 - add scratchpad to coding platform — v-adhithyan (aavispeaks@gmail.com), `c1acf42`
+
+## 1.0.12 - 2026-11-28
+
+Release type: **patch**.
+
+- add interview room — v-adhithyan (aavispeaks@gmail.com), `f067771`
+
+## 1.0.13 - 2026-11-28
+
+Release type: **patch**.
+
+- use java 11 in prod — v-adhithyan (aavispeaks@gmail.com), `3b786ba`
+
+## 1.0.14 - 2026-11-28
+
+Release type: **patch**.
+
+- Revert "use java 11 in prod" — v-adhithyan (aavispeaks@gmail.com), `a8a0b46`
+
+## 1.0.15 - 2026-12-03
+
+Release type: **patch**.
+
+- Fix Django admin visibility test expectations (#56) — github-actions[bot] (41898282+github-actions[bot]@users.noreply.github.com), `05c515c`
