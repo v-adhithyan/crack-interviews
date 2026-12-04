@@ -196,6 +196,17 @@ docker compose down --volumes
 MySQL data and uploaded media are stored in named Docker volumes and survive a
 normal `docker compose down`.
 
+`python manage.py test` automatically uses test settings and a subprocess runner
+so unit tests do not need Docker or start a container for every test case. This
+test-only runner is for trusted fixtures; it is never selected by production
+settings. To run the Docker isolation integration tests explicitly, use
+`python manage.py test --settings=config.settings.dev apps.core.test_sandbox`
+with Docker available.
+
+Full coding submissions are queued through Django-Q and return HTTP `202` with
+the new submission ID. The submission detail endpoint reports `pending` or
+`processing` while a worker evaluates tests, then exposes the completed results.
+
 ### Public deployment
 
 For a public deployment, change every URL/host setting in `.env` to the real HTTPS

@@ -530,7 +530,8 @@ def run_function_process_for_test(submission, test_case, function_name, java_con
 
 
 def _run_sandbox_process(files, command, input_value, timeout_seconds):
-    command = f"/usr/bin/time -f %M -o /workspace/memory.txt sh -c {shlex.quote(command)}"
+    if not (getattr(settings, "TESTING", False) and settings.CODE_RUNNER_MODE == "subprocess"):
+        command = f"/usr/bin/time -f %M -o /workspace/memory.txt sh -c {shlex.quote(command)}"
     return_code, stdout, stderr, memory_kb = run_in_sandbox(files, command, input_value, timeout_seconds)
     completed = subprocess.CompletedProcess(args=[], returncode=return_code, stdout=stdout, stderr=stderr)
     return completed, memory_kb

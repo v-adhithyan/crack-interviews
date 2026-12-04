@@ -1,7 +1,9 @@
 import json
+import logging
 from types import SimpleNamespace
 
 from django.contrib.auth import authenticate, get_user_model
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Prefetch, Subquery
 from django.shortcuts import get_object_or_404
 from rest_framework import status
@@ -13,6 +15,7 @@ from apps.product.services import user_has_coding_platform_access
 from .auth import admin_api_required
 from .auth import user_from_authorization_header
 from .executor import run_code_in_sandbox, run_submission
+from .jobs import enqueue_background_job
 from .models import AdminApiToken, Question, ScratchpadDraft, Submission, Track, TrackQuestion
 from .sandbox import SandboxUnavailable
 from .serializers import (
@@ -24,6 +27,8 @@ from .serializers import (
     SubmissionSerializer,
     TrackDetailSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @api_view(["GET", "PUT"])
@@ -376,18 +381,28 @@ def submit_code(request, slug):
         except (TypeError, ValueError):
             return Response({"detail": "solve_time_seconds must be an integer."}, status=status.HTTP_400_BAD_REQUEST)
 
-    submission = create_and_run_submission(
-        question,
-        code,
-        language,
-        sample_only=False,
-        kind=Submission.Kind.SUBMIT,
-        user=request.admin_api_user,
-        solve_time_seconds=solve_time_seconds,
-    )
-    if submission is None:
+    if not question.test_cases.exists():
         return Response({"detail": "This question has no test cases."}, status=status.HTTP_400_BAD_REQUEST)
-    return Response(SubmissionSerializer(submission).data, status=status.HTTP_201_CREATED)
+
+    try:
+        with transaction.atomic():
+            submission = Submission.objects.create(
+                user=request.admin_api_user,
+                question=question,
+                code=code,
+                language=language,
+                kind=Submission.Kind.SUBMIT,
+                solve_time_seconds=solve_time_seconds,
+            )
+            enqueue_background_job("apps.core.submission_tasks.run_code_submission", submission.pk)
+    except Exception:
+        logger.exception("Unable to queue code submission")
+        return Response(
+            {"detail": "Unable to queue submission right now. Please try again shortly."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    submission.refresh_from_db()
+    return Response(SubmissionSerializer(submission).data, status=status.HTTP_202_ACCEPTED)
 
 
 @api_view(["GET"])
