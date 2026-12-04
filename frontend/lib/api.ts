@@ -52,7 +52,7 @@ export type TestCaseResult = {
   custom_input: string;
 };
 
-export type SubmissionStatus = "pending" | "accepted" | "wrong_answer" | "runtime_error" | "time_limit_exceeded";
+export type SubmissionStatus = "pending" | "processing" | "accepted" | "wrong_answer" | "runtime_error" | "time_limit_exceeded";
 
 export type Submission = {
   id: number;

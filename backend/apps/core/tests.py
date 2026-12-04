@@ -1,5 +1,6 @@
 import shutil
 import json
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -15,6 +16,7 @@ from .models import Question
 from .models import Submission
 from .models import TestCase as QuestionTestCase
 from .models import Track, TrackQuestion
+from .submission_tasks import run_code_submission
 
 
 class FunctionModeSubmissionTests(TestCase):
@@ -32,6 +34,12 @@ class FunctionModeSubmissionTests(TestCase):
         return self.client.get(reverse(name, kwargs=kwargs), **self.auth_headers)
 
     def api_post(self, name, data, kwargs=None):
+        if name == "submit-code":
+            with patch(
+                "apps.core.views.enqueue_background_job",
+                side_effect=lambda _task, submission_id: run_code_submission(submission_id) or "inline-task",
+            ):
+                return self.client.post(reverse(name, kwargs=kwargs), data, content_type="application/json", **self.auth_headers)
         return self.client.post(reverse(name, kwargs=kwargs), data, content_type="application/json", **self.auth_headers)
 
     def create_function_question(self):
@@ -109,7 +117,7 @@ class FunctionModeSubmissionTests(TestCase):
             kwargs={"slug": question.slug},
         )
 
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(response.data["status"], Submission.Status.ACCEPTED)
         self.assertEqual(response.data["passed_count"], 2)
         self.assertEqual(response.data["total_count"], 2)
@@ -117,6 +125,39 @@ class FunctionModeSubmissionTests(TestCase):
         self.assertIn("memory_kb", response.data["results"][0])
         self.assertEqual(response.data["results"][0]["stdout"].strip(), "3")
         self.assertEqual(response.data["results"][0]["expected_output"], "3")
+
+    def test_submit_returns_queued_submission_and_worker_completes_it(self):
+        question = self.create_function_question()
+        with patch("apps.core.views.enqueue_background_job", return_value="queued-task") as enqueue:
+            response = self.client.post(
+                reverse("submit-code", kwargs={"slug": question.slug}),
+                {"language": "python", "code": "def solve(a, b):\n    return a + b\n"},
+                content_type="application/json",
+                **self.auth_headers,
+            )
+
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.data["status"], Submission.Status.PENDING)
+        self.assertEqual(response.data["results"], [])
+        enqueue.assert_called_once_with("apps.core.submission_tasks.run_code_submission", response.data["id"])
+
+        run_code_submission(response.data["id"])
+        completed = self.api_get("submission-detail", kwargs={"pk": response.data["id"]})
+        self.assertEqual(completed.data["status"], Submission.Status.ACCEPTED)
+        self.assertEqual(completed.data["passed_count"], 2)
+
+    def test_submit_queue_failure_does_not_leave_submission(self):
+        question = self.create_function_question()
+        with patch("apps.core.views.enqueue_background_job", side_effect=RuntimeError("queue unavailable")):
+            response = self.client.post(
+                reverse("submit-code", kwargs={"slug": question.slug}),
+                {"language": "python", "code": "def solve(a, b):\n    return a + b\n"},
+                content_type="application/json",
+                **self.auth_headers,
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(Submission.objects.filter(question=question, user=self.admin_user).exists())
 
     def test_python_function_run_uses_sample_cases_only(self):
         question = self.create_function_question()
@@ -273,7 +314,7 @@ class FunctionModeSubmissionTests(TestCase):
             kwargs={"slug": question.slug},
         )
 
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(response.data["status"], Submission.Status.WRONG_ANSWER)
         self.assertEqual(response.data["passed_count"], 0)
 
@@ -291,7 +332,7 @@ class FunctionModeSubmissionTests(TestCase):
             kwargs={"slug": question.slug},
         )
 
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(response.data["status"], Submission.Status.ACCEPTED)
         self.assertEqual(response.data["passed_count"], 2)
         self.assertEqual(response.data["total_count"], 2)
@@ -314,8 +355,8 @@ class FunctionModeSubmissionTests(TestCase):
             kwargs={"slug": question.slug},
         )
 
-        self.assertEqual(first_response.status_code, 201)
-        self.assertEqual(second_response.status_code, 201)
+        self.assertEqual(first_response.status_code, 202)
+        self.assertEqual(second_response.status_code, 202)
         self.assertEqual(first_response.data["solve_time_seconds"], 125)
         self.assertIsNone(second_response.data["solve_time_seconds"])
 
@@ -626,6 +667,24 @@ class InterviewRoomApiTests(TestCase):
         self.assertEqual(before_join.status_code, 409)
         self.public("patch", room.uuid, {"candidate_name": "Sam", "candidate_email": "sam@example.org"})
         response = self.public("post", room.uuid, action="run")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["stdout"], "42\n")
+        self.assertEqual(response.data["status"], "completed")
+
+    def test_interviewer_can_compile_and_run_java_in_the_sandbox(self):
+        room = InterviewRoom.objects.create(
+            interviewer=self.interviewer,
+            language="java",
+            code='public class Main { public static void main(String[] args) { System.out.println("42"); } }',
+        )
+
+        response = self.client.post(
+            reverse("interview-room-run", kwargs={"room_uuid": room.uuid}),
+            data="{}",
+            content_type="application/json",
+            **self.auth_headers,
+        )
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["stdout"], "42\n")
         self.assertEqual(response.data["status"], "completed")
