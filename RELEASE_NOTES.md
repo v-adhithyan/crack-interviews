@@ -127,3 +127,9 @@ Release type: **patch**.
 Release type: **patch**.
 
 - Fix Django admin visibility test expectations (#56) — github-actions[bot] (41898282+github-actions[bot]@users.noreply.github.com), `05c515c`
+
+## 1.0.16 - 2026-12-05
+
+Release type: **patch**.
+
+- Remove public pricing page (#60) — github-actions[bot] (41898282+github-actions[bot]@users.noreply.github.com), `9f99702`
