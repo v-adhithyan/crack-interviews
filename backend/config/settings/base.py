@@ -15,6 +15,8 @@ if _dotenv_override is None:
 
 load_dotenv(BASE_DIR / ".env", override=_dotenv_override.lower() in {"1", "true", "yes", "on"})
 
+QUESTION_DRAFT_TOKEN_SHA256 = os.getenv("QUESTION_DRAFT_TOKEN_SHA256", "").strip()
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret-key-change-me")
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")]
 

@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 from . import interviews
+from .question_drafts import question_draft
 
 urlpatterns = [
     path("health/", views.health, name="health"),
@@ -15,6 +16,8 @@ urlpatterns = [
     path("interview-rooms/<uuid:room_uuid>/close/", interviews.close_interview_room, name="interview-room-close"),
     path("interview-rooms/<uuid:room_uuid>/share/", interviews.share_interview_room, name="interview-room-share"),
     path("interview-rooms/<uuid:room_uuid>/run/", interviews.run_interview_room, name="interview-room-run"),
+    path("question-drafts/", question_draft, name="question-draft-create"),
+    path("question-drafts/validate/", question_draft, {"validate_only": True}, name="question-draft-validate"),
     path("questions/", views.question_list, name="question-list"),
     path("tracks/<slug:slug>/", views.track_detail, name="track-detail"),
     path("tracks/<slug:slug>/revision/", views.track_revision_list, name="track-revision-list"),
