@@ -1,3 +1,4 @@
+import hashlib
 import shutil
 import json
 
@@ -757,6 +758,48 @@ class QuestionAdminJsonImportTests(TestCase):
                 },
             ],
         }
+
+    def test_draft_api_validates_without_writing_and_creates_inactive_draft(self):
+        payload = self.payload()
+        token = "test-draft-token"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        with self.settings(QUESTION_DRAFT_TOKEN_SHA256=digest):
+            validate = reverse("question-draft-validate")
+            create = reverse("question-draft-create")
+
+            denied = self.client.post(create, payload, content_type="application/json")
+            self.assertEqual(denied.status_code, 401)
+
+            preview = self.client.post(validate, payload, content_type="application/json", **headers)
+            self.assertEqual(preview.status_code, 200, preview.data)
+            self.assertFalse(Question.objects.filter(slug=payload["question"]["slug"]).exists())
+
+            created = self.client.post(create, payload, content_type="application/json", **headers)
+            self.assertEqual(created.status_code, 201, created.data)
+            question = Question.objects.get(slug=payload["question"]["slug"])
+            self.assertFalse(question.is_active)
+            self.assertEqual(question.test_cases.count(), 2)
+            self.assertEqual(created.data["admin_path"], reverse("admin:core_question_change", args=[question.pk]))
+
+            duplicate = self.client.post(create, payload, content_type="application/json", **headers)
+            self.assertEqual(duplicate.status_code, 409)
+            self.assertEqual(question.test_cases.count(), 2)
+
+    def test_draft_api_rejects_invalid_test_cases_and_is_disabled_without_token(self):
+        payload = self.payload()
+        payload["test_cases"][0]["order"] = "invalid"
+        url = reverse("question-draft-create")
+        with self.settings(QUESTION_DRAFT_TOKEN_SHA256=""):
+            response = self.client.post(url, payload, content_type="application/json")
+            self.assertEqual(response.status_code, 503)
+        token = "test-draft-token"
+        with self.settings(QUESTION_DRAFT_TOKEN_SHA256=hashlib.sha256(token.encode()).hexdigest()):
+            response = self.client.post(
+                url, payload, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}",
+            )
+            self.assertEqual(response.status_code, 400)
+        self.assertFalse(Question.objects.filter(slug=payload["question"]["slug"]).exists())
 
     def test_admin_can_import_question_json_with_test_cases(self):
         response = self.client.post(

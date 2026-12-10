@@ -247,3 +247,35 @@ This project is licensed under the [MIT License](LICENSE).
 ## Always on task in pythonanywhere
 
 ```/home/hackerleap/.virtualenvs/hackerleap.pythonanywhere.com/bin/python /home/hackerleap/hackerleap.pythonanywhere.com/backend/manage.py qcluster```
+
+## Draft programming questions from Codex
+
+The local MCP server reads the question-generation prompt and calls Django over
+HTTPS. It validates the import format and slug availability, then saves the
+question and test cases as an inactive draft for review in Django admin.
+
+After deploying the Django changes, set `QUESTION_DRAFT_TOKEN_SHA256` in the
+backend environment and reload the backend. Store the matching random token in
+macOS Keychain as a generic password with service
+`crack-interviews-question-drafts` and account `https://www.hackerleap.com`.
+If the Keychain entry already exists, print only the digest for backend setup:
+
+```sh
+/usr/bin/security find-generic-password -s crack-interviews-question-drafts \
+  -a https://www.hackerleap.com -w | tr -d '\n' | shasum -a 256
+```
+
+Use the 64-character hex value from the first column. Keep the original token
+in Keychain. The draft API is disabled when the digest is unset.
+
+From the repository root, register the bridge on the Mac:
+
+```sh
+codex mcp add crack-interviews-drafts \
+  --env CRACK_INTERVIEWS_ORIGIN=https://www.hackerleap.com \
+  -- "$(command -v uv)" run --python 3.14 --script "$PWD/tools/question_draft_mcp.py"
+```
+
+Restart the desktop client and ask it to create a programming question, validate
+it, and save it as a draft with `crack-interviews-drafts`. Open the admin link
+returned by the tool to review the question and test cases before publishing.
