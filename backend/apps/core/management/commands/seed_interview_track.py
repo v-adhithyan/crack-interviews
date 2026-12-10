@@ -4,11 +4,13 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
 
+from apps.core.interview_java_solutions import build_reference as build_java_reference
 from apps.core.interview_node_questions import LINKED_LIST_TITLES, NODE_CASES, NODE_TITLES, PYTHON_RETURN_TYPES
 from apps.core.interview_node_questions import build_java_reference as build_node_java_reference
 from apps.core.interview_node_questions import build_java_starter as build_node_java_starter
 from apps.core.interview_node_questions import build_python_reference as build_node_python_reference
 from apps.core.interview_node_questions import build_python_starter as build_node_python_starter
+from apps.core.interview_python_solutions import build_reference as build_python_reference
 from apps.core.interview_question_content import DIAGRAMS, EXPLANATIONS, IMPORTANT_NOTES, SECOND_EXPLANATIONS, TASKS
 from apps.core.interview_unordered_questions import JAVA_REFERENCE_SOLUTIONS as UNORDERED_JAVA_SOLUTIONS
 from apps.core.interview_unordered_questions import OUTPUT_ORDER_NOTES, PYTHON_REFERENCE_SOLUTIONS as UNORDERED_PYTHON_SOLUTIONS
@@ -445,15 +447,12 @@ class Solution {
     }
 }
 """
-    comment = "#" if language == "python" else "//"
-    return (
-        f"{comment} Reference solution for {title}\n"
-        f"{comment} Use the canonical interview approach suggested by the problem tags.\n"
-        f"{comment} Keep the implementation focused on the expected complexity: hash lookups for frequency/index work,\n"
-        f"{comment} two pointers or sliding windows for contiguous ranges, stacks for nearest-greater/parser states,\n"
-        f"{comment} BFS/DFS for graph and tree reachability, heaps for repeated best-choice extraction, and DP for\n"
-        f"{comment} overlapping subproblems. Validate against the sample and hidden test cases seeded with this problem.\n"
-    )
+    signature = FUNCTION_SIGNATURES[title]
+    if language == "python":
+        parameters = ", ".join(name for _, name in signature)
+        return build_python_reference(title, parameters)
+    parameters = ", ".join(f"{java_type} {name}" for java_type, name in signature)
+    return build_java_reference(title, parameters)
 
 
 class Command(BaseCommand):
