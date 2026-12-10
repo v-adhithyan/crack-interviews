@@ -133,3 +133,9 @@ Release type: **patch**.
 Release type: **patch**.
 
 - Remove public pricing page (#60) — github-actions[bot] (41898282+github-actions[bot]@users.noreply.github.com), `9f99702`
+
+## 1.0.17 - 2026-12-10
+
+Release type: **patch**.
+
+- fix reference solutions not showing for interview track — v-adhithyan (aavispeaks@gmail.com), `16d0003`
