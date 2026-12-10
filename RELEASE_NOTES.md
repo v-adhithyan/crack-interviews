@@ -139,3 +139,9 @@ Release type: **patch**.
 Release type: **patch**.
 
 - fix reference solutions not showing for interview track — v-adhithyan (aavispeaks@gmail.com), `16d0003`
+
+## 1.0.18 - 2026-12-10
+
+Release type: **patch**.
+
+- add mcp server to gen programming questions (#63) — Adhithyan Vijayakumar (aavispeaks@gmail.com), `cda35da`
