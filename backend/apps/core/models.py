@@ -185,6 +185,7 @@ class Submission(models.Model):
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
+        PROCESSING = "processing", "Processing"
         ACCEPTED = "accepted", "Accepted"
         WRONG_ANSWER = "wrong_answer", "Wrong answer"
         RUNTIME_ERROR = "runtime_error", "Runtime error"
@@ -272,11 +273,15 @@ class InterviewRoomShare(models.Model):
 
 
 class TestCaseResult(models.Model):
+    RESULT_STATUSES = tuple(
+        choice for choice in Submission.Status.choices if choice[0] != Submission.Status.PROCESSING
+    )
+
     submission = models.ForeignKey(Submission, related_name="results", on_delete=models.CASCADE)
     test_case = models.ForeignKey(TestCase, on_delete=models.CASCADE, blank=True, null=True)
     custom_name = models.CharField(max_length=200, blank=True)
     custom_input = models.TextField(blank=True)
-    status = models.CharField(max_length=30, choices=Submission.Status.choices)
+    status = models.CharField(max_length=30, choices=RESULT_STATUSES)
     stdout = models.TextField(blank=True)
     stderr = models.TextField(blank=True)
     expected_output = models.TextField(blank=True)

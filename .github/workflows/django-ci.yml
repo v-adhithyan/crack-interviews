@@ -59,7 +59,7 @@ jobs:
       - name: Run Django tests
         working-directory: backend
         env:
-          DJANGO_SETTINGS_MODULE: config.settings.dev
+          DJANGO_SETTINGS_MODULE: config.settings.test
           DJANGO_SECRET_KEY: ci-secret-key
           JAVA_EXECUTABLE: java
           JAVAC_EXECUTABLE: javac
