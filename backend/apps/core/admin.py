@@ -17,7 +17,10 @@ from django.utils.html import format_html
 
 from .admin_permissions import ReadOnlyModelAdmin
 from .question_import import DuplicateQuestionSlug, import_question_payload, validate_question_payload
-from .models import AdminApiToken, Question, Submission, Tag, TestCase, TestCaseResult, Track, TrackQuestion, TrackSection
+from .models import (
+    AdminApiToken, InterviewRoom, InterviewRoomShare, Question, Submission, Tag, TestCase,
+    TestCaseResult, Track, TrackQuestion, TrackSection,
+)
 
 
 User = get_user_model()
@@ -326,3 +329,19 @@ class AdminApiTokenAdmin(admin.ModelAdmin):
 
 
 admin.site.register(TestCaseResult, ReadOnlyModelAdmin)
+
+
+@admin.register(InterviewRoom)
+class InterviewRoomAdmin(ReadOnlyModelAdmin):
+    list_display = ("title", "interviewer", "candidate_name", "language", "is_closed", "updated_at")
+    list_filter = ("is_closed", "language", "created_at")
+    list_select_related = ("interviewer",)
+    search_fields = ("title", "=uuid", "interviewer__username", "interviewer__email", "candidate_name", "candidate_email")
+
+
+@admin.register(InterviewRoomShare)
+class InterviewRoomShareAdmin(ReadOnlyModelAdmin):
+    list_display = ("email", "room", "created_at")
+    list_filter = ("created_at",)
+    list_select_related = ("room",)
+    search_fields = ("email", "room__title", "=room__uuid")
