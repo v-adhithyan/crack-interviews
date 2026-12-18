@@ -145,3 +145,9 @@ Release type: **patch**.
 Release type: **patch**.
 
 - add mcp server to gen programming questions (#63) — Adhithyan Vijayakumar (aavispeaks@gmail.com), `cda35da`
+
+## 1.0.19 - 2026-12-18
+
+Release type: **patch**.
+
+- add interview room to admin — v-adhithyan (aavispeaks@gmail.com), `572baf2`
